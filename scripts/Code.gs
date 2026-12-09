@@ -2903,6 +2903,9 @@ function doPost(e) {
     if (data.action === 'getAdminCheckInRoster') {
       return handleGetAdminCheckInRoster(data);
     }
+    if (data.action === 'adminAddMember') {
+      return handleAdminAddMember(data);
+    }
     if (data.action === 'adminCheckIn') {
       return handleAdminCheckIn(data);
     }
@@ -3399,68 +3402,10 @@ function handleSubmitCheckIn(data) {
     // Refresh memberRow to reflect updates
     memberRow = playersSheet.getRange(memberRowIndex + 1, 1, 1, playersHeaders.length).getValues()[0];
   } else {
-    // Search for existing player: match name + (udisc_username OR pdga_number)
-    for (let i = 1; i < playersData.length; i++) {
-      const row = playersData[i];
-      const existingName = (row[playerNameCol] || '').toString().trim().toLowerCase();
-      const existingUdisc = (row[playerUdiscCol] || '').toString().trim().toLowerCase();
-      const existingPdga = (row[playerPdgaCol] || '').toString().trim();
-
-      if (existingName !== trimmedName.toLowerCase()) continue;
-
-      // Name matches. Check if udisc or pdga also match (if provided).
-      const udiscMatch = trimmedUdisc && existingUdisc && existingUdisc === trimmedUdisc.toLowerCase();
-      const pdgaMatch = trimmedPdga && existingPdga && existingPdga === trimmedPdga;
-      const neitherProvided = !trimmedUdisc && !trimmedPdga;
-
-      if (udiscMatch || pdgaMatch || neitherProvided) {
-        memberId = row[memberNumberCol];
-        memberRow = row;
-        memberRowIndex = i;
-        break;
-      }
-    }
-
-    // If no match, create new club member
-    if (!memberId) {
-      // Lock to prevent concurrent registrations from receiving the same member_number
-      var lock = LockService.getScriptLock();
-      try {
-        lock.waitLock(10000);
-
-        // Re-read inside the lock to get the latest state
-        var freshData = playersSheet.getDataRange().getValues();
-        var maxMemberNumber = 0;
-        for (var r = 1; r < freshData.length; r++) {
-          var val = freshData[r][memberNumberCol];
-          var num = parseInt(val, 10);
-          if (!isNaN(num) && num > maxMemberNumber) {
-            maxMemberNumber = num;
-          }
-        }
-
-        var newMemberNumber = maxMemberNumber + 1;
-        var now = new Date().toISOString();
-
-        // Build the row against the sheet's own header so a roster that
-        // carries the doubles season_points cache column stays aligned.
-        var newPlayer = new Array(playersHeaders.length).fill('');
-        newPlayer[playersHeaders.indexOf('member_number')] = newMemberNumber;
-        newPlayer[playersHeaders.indexOf('name')] = trimmedName;
-        newPlayer[playersHeaders.indexOf('udisc_username')] = trimmedUdisc;
-        newPlayer[playersHeaders.indexOf('pdga_number')] = trimmedPdga;
-        newPlayer[playersHeaders.indexOf('is_active')] = true;
-        newPlayer[playersHeaders.indexOf('created_at')] = now;
-        newPlayer[playersHeaders.indexOf('updated_at')] = now;
-
-        playersSheet.appendRow(newPlayer);
-
-        memberId = newMemberNumber;
-        memberRow = newPlayer;
-      } finally {
-        lock.releaseLock();
-      }
-    }
+    var found = findOrCreateClubMember(playersSheet, playersHeaders, playersData, trimmedName, trimmedUdisc, trimmedPdga);
+    memberId = found.memberId;
+    memberRow = found.memberRow;
+    memberRowIndex = found.memberRowIndex;
   }
 
   // --- Step 2: Find the most recent weekly tab ---
@@ -4135,6 +4080,105 @@ function handleGetAdminCheckInRoster(data) {
     player_count: players.length,
     players: players
   });
+}
+
+/**
+ * The one way a sign-in style identity becomes a ClubMembers row. Matches an
+ * existing member on name + (udisc_username OR pdga_number, or name alone when
+ * neither was given); otherwise appends a new active member under the script
+ * lock with the next member_number. Shared by player sign-in (submitCheckIn)
+ * and the admin add-member action so the two cannot drift.
+ *
+ * Returns { memberId, memberRow, memberRowIndex, created }; memberRowIndex is
+ * the 0-based index into playersData for a match and null for a new member.
+ */
+function findOrCreateClubMember(playersSheet, playersHeaders, playersData, trimmedName, trimmedUdisc, trimmedPdga) {
+  const memberNumberCol = playersHeaders.indexOf('member_number');
+  const playerNameCol = playersHeaders.indexOf('name');
+  const playerUdiscCol = playersHeaders.indexOf('udisc_username');
+  const playerPdgaCol = playersHeaders.indexOf('pdga_number');
+
+  for (let i = 1; i < playersData.length; i++) {
+    const row = playersData[i];
+    const existingName = (row[playerNameCol] || '').toString().trim().toLowerCase();
+    const existingUdisc = (row[playerUdiscCol] || '').toString().trim().toLowerCase();
+    const existingPdga = (row[playerPdgaCol] || '').toString().trim();
+
+    if (existingName !== trimmedName.toLowerCase()) continue;
+
+    // Name matches. Check if udisc or pdga also match (if provided).
+    const udiscMatch = trimmedUdisc && existingUdisc && existingUdisc === trimmedUdisc.toLowerCase();
+    const pdgaMatch = trimmedPdga && existingPdga && existingPdga === trimmedPdga;
+    const neitherProvided = !trimmedUdisc && !trimmedPdga;
+
+    if (udiscMatch || pdgaMatch || neitherProvided) {
+      return { memberId: row[memberNumberCol], memberRow: row, memberRowIndex: i, created: false };
+    }
+  }
+
+  // Lock to prevent concurrent registrations from receiving the same member_number
+  const lock = LockService.getScriptLock();
+  try {
+    lock.waitLock(10000);
+
+    // Re-read inside the lock to get the latest state
+    const freshData = playersSheet.getDataRange().getValues();
+    let maxMemberNumber = 0;
+    for (let r = 1; r < freshData.length; r++) {
+      const num = parseInt(freshData[r][memberNumberCol], 10);
+      if (!isNaN(num) && num > maxMemberNumber) maxMemberNumber = num;
+    }
+
+    const newMemberNumber = maxMemberNumber + 1;
+    const now = new Date().toISOString();
+
+    // Build the row against the sheet's own header so a roster that
+    // carries the doubles season_points cache column stays aligned.
+    const newPlayer = new Array(playersHeaders.length).fill('');
+    newPlayer[playersHeaders.indexOf('member_number')] = newMemberNumber;
+    newPlayer[playersHeaders.indexOf('name')] = trimmedName;
+    newPlayer[playersHeaders.indexOf('udisc_username')] = trimmedUdisc;
+    newPlayer[playersHeaders.indexOf('pdga_number')] = trimmedPdga;
+    newPlayer[playersHeaders.indexOf('is_active')] = true;
+    newPlayer[playersHeaders.indexOf('created_at')] = now;
+    newPlayer[playersHeaders.indexOf('updated_at')] = now;
+
+    playersSheet.appendRow(newPlayer);
+    return { memberId: newMemberNumber, memberRow: newPlayer, memberRowIndex: null, created: true };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/**
+ * Admin-only: adds a club member without the sign-in page, through the same
+ * find-or-create path sign-in uses. Takes the sign-in identity fields (name
+ * required; udisc_username, pdga_number optional) and writes no weekly row and
+ * no tag. A member who already exists (same match rule as sign-in) is not
+ * duplicated: the reply is ok with created false and the existing member.
+ *
+ * Inputs: name, udisc_username, pdga_number (+ the league selector)
+ */
+function handleAdminAddMember(data) {
+  const name = (data.name === undefined || data.name === null) ? '' : String(data.name).trim();
+  if (name === '') {
+    return respond('error', 'Player name is required.');
+  }
+  const udisc = (data.udisc_username || '').toString().trim();
+  const pdga = (data.pdga_number || '').toString().trim();
+
+  const spreadsheet = resolveSpreadsheet(leagueSelectorFrom(data));
+  const playersSheet = spreadsheet.getSheetByName('ClubMembers');
+  if (!playersSheet) {
+    return respond('error', 'ClubMembers tab not found. Admin must create it first.');
+  }
+  const playersData = playersSheet.getDataRange().getValues();
+  const found = findOrCreateClubMember(playersSheet, playersData[0], playersData, name, udisc, pdga);
+  const memberName = found.created ? name : (found.memberRow[playersData[0].indexOf('name')] || name);
+  if (found.created) {
+    return respond('ok', memberName + ' was added as member #' + found.memberId + '.', { created: true, member_number: found.memberId, name: memberName });
+  }
+  return respond('ok', memberName + ' is already a member (#' + found.memberId + '). No new record was created.', { created: false, member_number: found.memberId, name: memberName });
 }
 
 /**

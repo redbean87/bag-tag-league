@@ -20,12 +20,12 @@ Regenerate with `node scripts/gen-code-map.js` after any edit to `scripts/Code.g
 2046-2384    Weekly column-order migration
 2386-2628    Detag column-drop migration
 2630-2837    Test-data reset
-3967-4455  Admin check-in
-4950-5475  Doubles import preview (read-only)
-5476-7196  Commit helpers shared by the singles and doubles import commit paths
-7197-7508  Doubles points: compute-at-commit + live results
-7509-8307  Doubles tie resolution
-8308-8503  Attendance: appearances maintained at finalize
+3912-4499  Admin check-in
+4994-5519  Doubles import preview (read-only)
+5520-7240  Commit helpers shared by the singles and doubles import commit paths
+7241-7552  Doubles points: compute-at-commit + live results
+7553-8351  Doubles tie resolution
+8352-8547  Attendance: appearances maintained at finalize
 ```
 
 ## Contents
@@ -126,126 +126,128 @@ Regenerate with `node scripts/gen-code-map.js` after any edit to `scripts/Code.g
 2748-2783  function resetTestData(spreadsheet, options) - Guarded test-data reset.
 2785-2835  function handleResetTestData(data) - Web-app action: preview or apply the guarded test-data reset.
 2841-2855  function doGet(e) - Handles GET requests.
-2857-2987  function doPost(e) - Handles POST requests.
-2989-3002  function handleGetClubMembersStatus(data) - Returns whether the ClubMembers sheet exists.
-3004-3055  function handleCreateClubMembersTab(data) - Creates the ClubMembers tab if it does not already exist.
-3057-3119  function handleCreateWeeklyTab(data) - Creates a new weekly tab in the spreadsheet for the given league date.
-3121-3204  function handleSearchClubMembers(data) - Searches active club members by name, udisc_username, or pdga_number.
-3206-3284  function handleListClubMembers(data) - Lists club members for the selected league.
-3286-3534  function handleSubmitCheckIn(data) - Submits a player check-in.
-3536-3575  function handleCreateLeagueSheet(data) - Creates the League sheet if it does not already exist.
-3577-3632  function buildLeagueSettingsResponse(spreadsheet, selector) - Builds the read-only League settings result for a spreadsheet that is already open.
-3634-3646  function handleGetLeagueSettings(data) - Reads the League settings from the League sheet.
-3648-3674  function handleGetCheckInOptions(data) - Returns the money options a league offers at check-in plus its plain-language money explanation.
-3676-3820  function handleSaveLeagueSettings(data) - Saves or updates League settings on the League sheet.
-3822-3849  function buildWeeklyTabsResponse(spreadsheet) - Builds the weekly-tab list for a spreadsheet that is already open.
-3851-3860  function handleGetWeeklyTabs(data) - Returns a list of existing weekly league tabs.
-3862-3906  function handleGetBootState(data) - Admin boot action: the two reads the admin page performs on every load (the League settings r...
-3908-3965  function handleGetWeekView(data) - Admin action: read-only dump of one week tab.
-3974-3977  function isCheckedInCell(value) - True when a weekly cell holds a truthy checkbox value.
-3979-4016  function resolveAdminCheckInContext(data) - Resolves the weekly sheet for an admin check-in call, or returns an error response.
-4018-4025  function findWeeklyRowIndex(values, headers, memberNumber) - Finds the 0-based index in `values` of the weekly row for a member, or -1.
-4027-4045  function compareAdminCheckInRoster(a, b) - Check-in roster order: most appearances first — the same primary key as `compareByAppearances...
-4047-4051  function rosterSurname(name) - The lower-cased last word of a display name ("Avery Van Brussel" → "brussel").
-4053-4138  function handleGetAdminCheckInRoster(data) - Read-only check-in roster for one league date: every player already on the weekly sheet plus...
-4140-4221  function handleAdminCheckIn(data) - Checks a player in from the admin page.
-4223-4263  function handleAdminUndoCheckIn(data) - Undoes a check-in.
-4265-4275  function batchRefusedMessage(refused) - One refusal line per bad member: "member 3: <reason>" (or "selection: <reason>" without a num...
-4277-4453  function handleAdminCheckInBatch(data) - Batch check-in for the admin page: ONE execution for N members.
-4457-4574  function handleGetPreRoundReview(data) - Loads pre-round review data for a specific league date.
-4576-4699  function handleSavePreRoundReview(data) - Saves pre-round review overrides to the League sheet.
-4701-4948  function handlePreviewUdiscImport(data) - Previews a UDisc import against the selected weekly sheet.
-4958-4997  function parseDoublesHandles(rawValue) - Splits the UDisc doubles handle cell into individual handles.
-4999-5036  function parseDoublesPairName(rawValue) - Splits a UDisc doubles `name` cell into partner display names.
-5038-5092  function parseDoublesRow(udiscRow) - Parses one UDisc doubles row into independent partner identity objects.
-5094-5106  function uniqueStrings(list) - Returns the input list with duplicates removed, preserving first-seen order.
-5108-5123  function normalizeDoublesIdentityToken(partner) - Normalizes one doubles partner to a single canonical identity token for the pair key.
-5125-5150  function computeDoublesPairKey(parsed, leagueDate) - Computes the ratified doubles pair key: a date-scoped, order-independent key built from the t...
-5152-5164  function emptyDoublesMatch() - Builds the match-result skeleton shared by every matching path.
-5166-5176  function weeklyDoublesMatch(entry, source, indexes)
-5178-5189  function clubDoublesMatch(memberNumber, source, indexes)
-5191-5262  function matchDoublesPartner(partner, indexes) - Matches a single doubles partner through the existing identity chain: weekly username -> week...
-5264-5286  function computeDoublesPairVerdict(parsed, partners) - Computes the pair-level verdict from the parsed row plus each partner's independent match.
-5288-5309  function buildDoublesRoster(clubData, headers) - Builds the active-roster override list returned to the admin UI.
-5311-5474  function handlePreviewUdiscImportDoubles(data) - Previews a UDisc doubles export against the selected weekly sheet.
-5478-5543  function buildWeeklyMatchIndexes(weeklyData, headers) - Builds the weekly identity indexes used to re-match imported rows at commit time.
-5545-5602  function buildClubMatchIndexes(clubData, headers) - Builds the active ClubMembers indexes used to re-match imported identity (username then PDGA,...
-5604-5634  function scopeWeeklyIndexes(indexes, pairKey, isSolo) - Restricts the weekly indexes to the rows a doubles partner may match: keyless (solo) rows plu...
-5636-5653  function buildDoublesMatchIndexes(scoped, clubIndexes, weeklyIndexes) - Shapes the scoped weekly indexes plus the full club indexes into the object `matchDoublesPart...
-5655-5664  function doublesSameScope(existingPairKey, pairKey, isSolo) - True when an existing weekly row belongs to this row's pair scope.
-5666-5692  function verifyDoublesOverride(partner, matchIndexes, weeklyIndexes, pairKey, isSolo) - Verifies an admin-supplied partner override.
-5694-5702  function doublesPartnerPath(match) - Maps a resolved partner match onto a commit path.
-5704-5737  function buildCommitImportFields(udiscRow) - Builds the UDisc import fields for a weekly row exactly as the singles committer writes them...
-5739-5757  function buildDoublesImportFields(udiscRow, partner, rules) - Builds the import fields for one doubles partner row.
-5759-5795  function expectedWeeklyImportColumns(format, scoring) - Every weekly column the UDisc import mapping writes.
-5797-5805  function missingWeeklyImportColumns(headers, format, scoring) - Returns the expected import columns missing from a weekly header row.
-5807-5820  function weeklyImportColumnsGuard(headers, format, scoring) - Loud commit gate: every column the import mapping writes must exist on the target week tab.
-5822-5828  function applyFieldsByName(target, headers, fields) - Writes a { header: value } map onto a row array by header index.
-5830-5854  function buildNewWeeklyRecord(headers, identity, importFields, pairFields, now) - Builds a full new weekly row using the league's capability-derived weekly record schema with...
-5856-5866  function updateWeeklyImportRow(sheet, rowIndex, headers, fields, now) - Updates an existing weekly row in place from the current row contents so protected fields (me...
-5868-5916  function createClubMemberUnderLock(clubSheet, clubHeaders, identity, now) - Creates a ClubMembers row for a new identity.
-5918-5940  function normalizeDoublesOverrides(overrides, rowIndex) - Normalizes the per-row admin override payload into { partner_index: member_number }.
-5942-5973  function buildDoublesPairFields(headers, udiscRow, memberNumber, pairKey, isSolo, rules) - Builds the doubles-only columns written onto one partner's weekly row.
-5975-5985  function findWeeklyIdentity(indexes, partner) - Finds the first weekly entry whose identity matches a partner's.
-5987-6045  function detectDoublesConflict(plan, pairKey, isSolo, scopeKey, weeklyIndexes, memberToPairKey, includeIdentityChange) - Detects commit-only conflicts for a ready doubles row against authoritative server state.
-6047-6073  function buildDoublesPartnerOutcomes(plan, parsed) - Partner outcomes for one doubles row, from either a resolved plan or matches.
-6075-6087  function buildDoublesRowResult(rowIndex, parsed, pairKey, isSolo, status, reason, plan) - Builds one per-row doubles commit outcome.
-6089-6098  function compensateAppendedWeeklyRows(appended) - Best-effort compensating delete of weekly rows appended for a failed pair.
-6100-6111  function compensateAppendedMembers(clubSheet, appendedMembers) - Best-effort compensating delete of ClubMembers rows created for a failed pair.
-6113-6259  function commitDoublesPairUnderLock(context) - Executes the member phase and weekly phase for one ready doubles row while the caller holds t...
-6261-6501  function handleCommitUdiscImportDoubles(data) - Commits an approved UDisc doubles import to the selected weekly sheet.
-6503-6742  function handleCommitUdiscImport(data) - Commits an approved UDisc import to the selected weekly sheet.
-6744-6770  function buildFieldsToImport(udiscRow) - Builds the fields_to_import object from a UDisc row.
-6772-6794  function buildMatchEntry(udiscRow, weeklyRow, matchMethod) - Builds a matched entry object for the preview response.
-6796-6937  function handleCalculateTags(data) - Calculates tag assignments for a weekly league.
-6939-7060  function handleConfirmTags(data) - Confirms and writes tag assignments for a weekly league.
-7062-7195  function handleFinalizeRound(data) - Finalizes a round by propagating out_tag values from the weekly sheet to each matching ClubMe...
-7211-7227  function doublesPointsForPosition(positionRaw, rules) - Pure scoring rule for a points league: a placement found in the league's points table earns i...
-7229-7232  function roundCurrency(amount) - Rounds a dollar amount to cents so float drift never reaches the UI.
-7234-7241  function isSecondPlacePaid(payout, playerCount) - Whether the fixed second-place share is paid for a field of `playerCount`: the league sets a...
-7243-7326  function applyWeeklyPayout(pairs, playerCount, rules) - Applies the weekly pool rule to the grouped teams and returns the payout summary.
-7328-7386  function buildDoublesPointsPlan(weeklyData, headers, rules) - Builds the read-only per-row results view for one doubles week tab.
-7388-7414  function readDoublesPointsTab(spreadsheet, leagueDate, rules) - Opens and validates the doubles weekly results tab for a league date.
-7416-7427  function validateDoublesPointsRequest(data) - Validates the shared points request shape (points gate + league_date).
-7429-7444  function pointsRowResponse(row) - Public shape of one row in the read-only points results view.
-7446-7452  function pointsSummary(rows)
-7454-7507  function groupDoublesPointsPairs(rows) - Groups results rows by pair_key for the results table.
-7528-7531  constants: TIE_BREAKS_SHEET_NAME ... TIE_STATUS_FINALIZED (4 declarations)
-7533-7538  function doublesTeamKey(pair) - Stable identity of one team on a results view: its pair key, or the solo member.
-7540-7548  function payingPlaceLimit(rules, playerCount) - The lowest place that is paid money this week: 0 when the league pays no weekly money, 1 when...
-7550-7624  function resolveDoublesTies(pairs, picks, limit) - Pure tie detector and resolver.
-7626-7655  function tieBreakLeagueDateMatches(value, leagueDate) - Does a stored TieBreaks `league_date` cell name this league date? Apps Script coerces `append...
-7657-7664  function tieBreakDayKey(date, utc) - `YYYY-MM-DD` of a Date on the local (or UTC) calendar; '' when unusable.
-7666-7677  function tieBreakDateCellValue(leagueDate) - The value a league date is written to the TieBreaks tab as: a real Date at that calendar day'...
-7679-7686  function tieBreakHeadersComplete(headers) - Whether a header row carries every name the TieBreaks schema requires.
-7688-7731  function readTieBreaks(spreadsheet, leagueDate) - Reads the saved tie picks for one week.
-7733-7772  function rewriteTieBreakRows(spreadsheet, leagueDate, onlyPlace, newRows) - Replaces the TieBreaks rows this week owns (only those at `onlyPlace` when given) with `newRo...
-7774-7798  function buildTieView(spreadsheet, leagueDate, pairs, rules, playerCount) - Builds the tie view for a week: the picks applied over the imported placement (a draft until...
-7800-7810  function applyTieMoneyPlaces(pairs, placements) - Sets `payout_place` on each team in a reported tie: the place the unchanged payout rule pays...
-7812-7832  function tieViewResponse(view) - Public shape of the tie view in the results response.
-7834-7847  function describeUnresolvedTies(unresolved, pairs) - Human description of the ties still waiting on a winner, for the refusal message.
-7849-7890  function handleCalculatePoints(data, message) - Admin action: read the committed doubles results for one week.
-7892-7955  function handleSaveTieBreaks(data) - Admin action: save the winner order for one tied place before the week is finalized.
-7957-8005  function handleFinalizeDoublesWeek(data) - Admin action: finalize the week's tie resolution.
-8007-8081  function handleSeasonStandings(data) - Admin action: the season standings — every member with positive live season points, plus thei...
-8083-8116  function handleSyncSeasonCaches(data) - Maintenance action: recompute both doubles season caches (season_points and season_earnings)...
-8118-8181  function sumSeasonTotalsByMember(spreadsheet, rules) - Aggregates every doubles season total in one traversal of the season's Week tabs.
-8183-8190  function sumSeasonPointsByMember(spreadsheet) - Sums each member's committed weekly points across every Week tab.
-8192-8199  function sumSeasonEarningsByMember(spreadsheet, rules) - Sums each member's season earnings across every Week tab.
-8201-8220  function ensureClubSeasonColumn(clubSheet, header) - Ensures a doubles ClubMembers roster carries the given cache column, appending the header aft...
-8222-8229  function ensureSeasonPointsColumn(clubSheet) - Ensures the doubles ClubMembers roster carries the `season_points` cache column.
-8231-8238  function ensureSeasonEarningsColumn(clubSheet) - Ensures the doubles ClubMembers roster carries the `season_earnings` cache column.
-8240-8283  function syncClubSeasonColumn(spreadsheet, header, totals) - Recomputes one doubles ClubMembers cache column from the committed weekly data and persists i...
-8285-8294  function syncDoublesSeasonPoints(spreadsheet) - Recomputes the doubles ClubMembers `season_points` cache from the committed weekly_points.
-8296-8306  function syncDoublesSeasonEarnings(spreadsheet, rules) - Recomputes the doubles ClubMembers `season_earnings` cache from the re-derived weekly payouts.
-8320-8328  function readAppearances(row, appearancesCol) - A member's stored appearance count from a ClubMembers row; a missing column or blank/non-nume...
-8330-8340  function compareByAppearances(a, b) - Check-in list order: most appearances first, then name (case-insensitive).
-8342-8362  function readFinalizedWeekDates(spreadsheet) - The league dates listed on the FinalizedWeeks ledger, in ledger order.
-8364-8374  function markWeekFinalized(spreadsheet, leagueDate, now) - Lists a week on the ledger.
-8376-8402  function sumAppearancesByMember(spreadsheet, leagueDates) - Tallies checked-in rows per member across the given finalized weeks.
-8404-8412  function syncAppearances(spreadsheet) - Recomputes the ClubMembers `appearances` column from the FinalizedWeeks ledger.
-8414-8423  function finalizeWeekAttendance(spreadsheet, leagueDate) - Counts one week's attendance at finalize: lists the week on the ledger (once) and rewrites th...
-8425-8439  function weekHasResults(sheet, rules) - Whether a Week tab already carries results, so the backfill can treat it as a finalized week:...
-8441-8489  function handleBackfillAppearances(data) - Admin action: one-time, idempotent backfill of the appearances count for weeks that predate t...
-8491-8504  function respond(status, message, extra) - Builds and returns a JSON response.
+2857-2990  function doPost(e) - Handles POST requests.
+2992-3005  function handleGetClubMembersStatus(data) - Returns whether the ClubMembers sheet exists.
+3007-3058  function handleCreateClubMembersTab(data) - Creates the ClubMembers tab if it does not already exist.
+3060-3122  function handleCreateWeeklyTab(data) - Creates a new weekly tab in the spreadsheet for the given league date.
+3124-3207  function handleSearchClubMembers(data) - Searches active club members by name, udisc_username, or pdga_number.
+3209-3287  function handleListClubMembers(data) - Lists club members for the selected league.
+3289-3479  function handleSubmitCheckIn(data) - Submits a player check-in.
+3481-3520  function handleCreateLeagueSheet(data) - Creates the League sheet if it does not already exist.
+3522-3577  function buildLeagueSettingsResponse(spreadsheet, selector) - Builds the read-only League settings result for a spreadsheet that is already open.
+3579-3591  function handleGetLeagueSettings(data) - Reads the League settings from the League sheet.
+3593-3619  function handleGetCheckInOptions(data) - Returns the money options a league offers at check-in plus its plain-language money explanation.
+3621-3765  function handleSaveLeagueSettings(data) - Saves or updates League settings on the League sheet.
+3767-3794  function buildWeeklyTabsResponse(spreadsheet) - Builds the weekly-tab list for a spreadsheet that is already open.
+3796-3805  function handleGetWeeklyTabs(data) - Returns a list of existing weekly league tabs.
+3807-3851  function handleGetBootState(data) - Admin boot action: the two reads the admin page performs on every load (the League settings r...
+3853-3910  function handleGetWeekView(data) - Admin action: read-only dump of one week tab.
+3919-3922  function isCheckedInCell(value) - True when a weekly cell holds a truthy checkbox value.
+3924-3961  function resolveAdminCheckInContext(data) - Resolves the weekly sheet for an admin check-in call, or returns an error response.
+3963-3970  function findWeeklyRowIndex(values, headers, memberNumber) - Finds the 0-based index in `values` of the weekly row for a member, or -1.
+3972-3990  function compareAdminCheckInRoster(a, b) - Check-in roster order: most appearances first — the same primary key as `compareByAppearances...
+3992-3996  function rosterSurname(name) - The lower-cased last word of a display name ("Avery Van Brussel" → "brussel").
+3998-4083  function handleGetAdminCheckInRoster(data) - Read-only check-in roster for one league date: every player already on the weekly sheet plus...
+4085-4151  function findOrCreateClubMember(playersSheet, playersHeaders, playersData, trimmedName, trimmedUdisc, trimmedPdga) - The one way a sign-in style identity becomes a ClubMembers row.
+4153-4182  function handleAdminAddMember(data) - Admin-only: adds a club member without the sign-in page, through the same find-or-create path...
+4184-4265  function handleAdminCheckIn(data) - Checks a player in from the admin page.
+4267-4307  function handleAdminUndoCheckIn(data) - Undoes a check-in.
+4309-4319  function batchRefusedMessage(refused) - One refusal line per bad member: "member 3: <reason>" (or "selection: <reason>" without a num...
+4321-4497  function handleAdminCheckInBatch(data) - Batch check-in for the admin page: ONE execution for N members.
+4501-4618  function handleGetPreRoundReview(data) - Loads pre-round review data for a specific league date.
+4620-4743  function handleSavePreRoundReview(data) - Saves pre-round review overrides to the League sheet.
+4745-4992  function handlePreviewUdiscImport(data) - Previews a UDisc import against the selected weekly sheet.
+5002-5041  function parseDoublesHandles(rawValue) - Splits the UDisc doubles handle cell into individual handles.
+5043-5080  function parseDoublesPairName(rawValue) - Splits a UDisc doubles `name` cell into partner display names.
+5082-5136  function parseDoublesRow(udiscRow) - Parses one UDisc doubles row into independent partner identity objects.
+5138-5150  function uniqueStrings(list) - Returns the input list with duplicates removed, preserving first-seen order.
+5152-5167  function normalizeDoublesIdentityToken(partner) - Normalizes one doubles partner to a single canonical identity token for the pair key.
+5169-5194  function computeDoublesPairKey(parsed, leagueDate) - Computes the ratified doubles pair key: a date-scoped, order-independent key built from the t...
+5196-5208  function emptyDoublesMatch() - Builds the match-result skeleton shared by every matching path.
+5210-5220  function weeklyDoublesMatch(entry, source, indexes)
+5222-5233  function clubDoublesMatch(memberNumber, source, indexes)
+5235-5306  function matchDoublesPartner(partner, indexes) - Matches a single doubles partner through the existing identity chain: weekly username -> week...
+5308-5330  function computeDoublesPairVerdict(parsed, partners) - Computes the pair-level verdict from the parsed row plus each partner's independent match.
+5332-5353  function buildDoublesRoster(clubData, headers) - Builds the active-roster override list returned to the admin UI.
+5355-5518  function handlePreviewUdiscImportDoubles(data) - Previews a UDisc doubles export against the selected weekly sheet.
+5522-5587  function buildWeeklyMatchIndexes(weeklyData, headers) - Builds the weekly identity indexes used to re-match imported rows at commit time.
+5589-5646  function buildClubMatchIndexes(clubData, headers) - Builds the active ClubMembers indexes used to re-match imported identity (username then PDGA,...
+5648-5678  function scopeWeeklyIndexes(indexes, pairKey, isSolo) - Restricts the weekly indexes to the rows a doubles partner may match: keyless (solo) rows plu...
+5680-5697  function buildDoublesMatchIndexes(scoped, clubIndexes, weeklyIndexes) - Shapes the scoped weekly indexes plus the full club indexes into the object `matchDoublesPart...
+5699-5708  function doublesSameScope(existingPairKey, pairKey, isSolo) - True when an existing weekly row belongs to this row's pair scope.
+5710-5736  function verifyDoublesOverride(partner, matchIndexes, weeklyIndexes, pairKey, isSolo) - Verifies an admin-supplied partner override.
+5738-5746  function doublesPartnerPath(match) - Maps a resolved partner match onto a commit path.
+5748-5781  function buildCommitImportFields(udiscRow) - Builds the UDisc import fields for a weekly row exactly as the singles committer writes them...
+5783-5801  function buildDoublesImportFields(udiscRow, partner, rules) - Builds the import fields for one doubles partner row.
+5803-5839  function expectedWeeklyImportColumns(format, scoring) - Every weekly column the UDisc import mapping writes.
+5841-5849  function missingWeeklyImportColumns(headers, format, scoring) - Returns the expected import columns missing from a weekly header row.
+5851-5864  function weeklyImportColumnsGuard(headers, format, scoring) - Loud commit gate: every column the import mapping writes must exist on the target week tab.
+5866-5872  function applyFieldsByName(target, headers, fields) - Writes a { header: value } map onto a row array by header index.
+5874-5898  function buildNewWeeklyRecord(headers, identity, importFields, pairFields, now) - Builds a full new weekly row using the league's capability-derived weekly record schema with...
+5900-5910  function updateWeeklyImportRow(sheet, rowIndex, headers, fields, now) - Updates an existing weekly row in place from the current row contents so protected fields (me...
+5912-5960  function createClubMemberUnderLock(clubSheet, clubHeaders, identity, now) - Creates a ClubMembers row for a new identity.
+5962-5984  function normalizeDoublesOverrides(overrides, rowIndex) - Normalizes the per-row admin override payload into { partner_index: member_number }.
+5986-6017  function buildDoublesPairFields(headers, udiscRow, memberNumber, pairKey, isSolo, rules) - Builds the doubles-only columns written onto one partner's weekly row.
+6019-6029  function findWeeklyIdentity(indexes, partner) - Finds the first weekly entry whose identity matches a partner's.
+6031-6089  function detectDoublesConflict(plan, pairKey, isSolo, scopeKey, weeklyIndexes, memberToPairKey, includeIdentityChange) - Detects commit-only conflicts for a ready doubles row against authoritative server state.
+6091-6117  function buildDoublesPartnerOutcomes(plan, parsed) - Partner outcomes for one doubles row, from either a resolved plan or matches.
+6119-6131  function buildDoublesRowResult(rowIndex, parsed, pairKey, isSolo, status, reason, plan) - Builds one per-row doubles commit outcome.
+6133-6142  function compensateAppendedWeeklyRows(appended) - Best-effort compensating delete of weekly rows appended for a failed pair.
+6144-6155  function compensateAppendedMembers(clubSheet, appendedMembers) - Best-effort compensating delete of ClubMembers rows created for a failed pair.
+6157-6303  function commitDoublesPairUnderLock(context) - Executes the member phase and weekly phase for one ready doubles row while the caller holds t...
+6305-6545  function handleCommitUdiscImportDoubles(data) - Commits an approved UDisc doubles import to the selected weekly sheet.
+6547-6786  function handleCommitUdiscImport(data) - Commits an approved UDisc import to the selected weekly sheet.
+6788-6814  function buildFieldsToImport(udiscRow) - Builds the fields_to_import object from a UDisc row.
+6816-6838  function buildMatchEntry(udiscRow, weeklyRow, matchMethod) - Builds a matched entry object for the preview response.
+6840-6981  function handleCalculateTags(data) - Calculates tag assignments for a weekly league.
+6983-7104  function handleConfirmTags(data) - Confirms and writes tag assignments for a weekly league.
+7106-7239  function handleFinalizeRound(data) - Finalizes a round by propagating out_tag values from the weekly sheet to each matching ClubMe...
+7255-7271  function doublesPointsForPosition(positionRaw, rules) - Pure scoring rule for a points league: a placement found in the league's points table earns i...
+7273-7276  function roundCurrency(amount) - Rounds a dollar amount to cents so float drift never reaches the UI.
+7278-7285  function isSecondPlacePaid(payout, playerCount) - Whether the fixed second-place share is paid for a field of `playerCount`: the league sets a...
+7287-7370  function applyWeeklyPayout(pairs, playerCount, rules) - Applies the weekly pool rule to the grouped teams and returns the payout summary.
+7372-7430  function buildDoublesPointsPlan(weeklyData, headers, rules) - Builds the read-only per-row results view for one doubles week tab.
+7432-7458  function readDoublesPointsTab(spreadsheet, leagueDate, rules) - Opens and validates the doubles weekly results tab for a league date.
+7460-7471  function validateDoublesPointsRequest(data) - Validates the shared points request shape (points gate + league_date).
+7473-7488  function pointsRowResponse(row) - Public shape of one row in the read-only points results view.
+7490-7496  function pointsSummary(rows)
+7498-7551  function groupDoublesPointsPairs(rows) - Groups results rows by pair_key for the results table.
+7572-7575  constants: TIE_BREAKS_SHEET_NAME ... TIE_STATUS_FINALIZED (4 declarations)
+7577-7582  function doublesTeamKey(pair) - Stable identity of one team on a results view: its pair key, or the solo member.
+7584-7592  function payingPlaceLimit(rules, playerCount) - The lowest place that is paid money this week: 0 when the league pays no weekly money, 1 when...
+7594-7668  function resolveDoublesTies(pairs, picks, limit) - Pure tie detector and resolver.
+7670-7699  function tieBreakLeagueDateMatches(value, leagueDate) - Does a stored TieBreaks `league_date` cell name this league date? Apps Script coerces `append...
+7701-7708  function tieBreakDayKey(date, utc) - `YYYY-MM-DD` of a Date on the local (or UTC) calendar; '' when unusable.
+7710-7721  function tieBreakDateCellValue(leagueDate) - The value a league date is written to the TieBreaks tab as: a real Date at that calendar day'...
+7723-7730  function tieBreakHeadersComplete(headers) - Whether a header row carries every name the TieBreaks schema requires.
+7732-7775  function readTieBreaks(spreadsheet, leagueDate) - Reads the saved tie picks for one week.
+7777-7816  function rewriteTieBreakRows(spreadsheet, leagueDate, onlyPlace, newRows) - Replaces the TieBreaks rows this week owns (only those at `onlyPlace` when given) with `newRo...
+7818-7842  function buildTieView(spreadsheet, leagueDate, pairs, rules, playerCount) - Builds the tie view for a week: the picks applied over the imported placement (a draft until...
+7844-7854  function applyTieMoneyPlaces(pairs, placements) - Sets `payout_place` on each team in a reported tie: the place the unchanged payout rule pays...
+7856-7876  function tieViewResponse(view) - Public shape of the tie view in the results response.
+7878-7891  function describeUnresolvedTies(unresolved, pairs) - Human description of the ties still waiting on a winner, for the refusal message.
+7893-7934  function handleCalculatePoints(data, message) - Admin action: read the committed doubles results for one week.
+7936-7999  function handleSaveTieBreaks(data) - Admin action: save the winner order for one tied place before the week is finalized.
+8001-8049  function handleFinalizeDoublesWeek(data) - Admin action: finalize the week's tie resolution.
+8051-8125  function handleSeasonStandings(data) - Admin action: the season standings — every member with positive live season points, plus thei...
+8127-8160  function handleSyncSeasonCaches(data) - Maintenance action: recompute both doubles season caches (season_points and season_earnings)...
+8162-8225  function sumSeasonTotalsByMember(spreadsheet, rules) - Aggregates every doubles season total in one traversal of the season's Week tabs.
+8227-8234  function sumSeasonPointsByMember(spreadsheet) - Sums each member's committed weekly points across every Week tab.
+8236-8243  function sumSeasonEarningsByMember(spreadsheet, rules) - Sums each member's season earnings across every Week tab.
+8245-8264  function ensureClubSeasonColumn(clubSheet, header) - Ensures a doubles ClubMembers roster carries the given cache column, appending the header aft...
+8266-8273  function ensureSeasonPointsColumn(clubSheet) - Ensures the doubles ClubMembers roster carries the `season_points` cache column.
+8275-8282  function ensureSeasonEarningsColumn(clubSheet) - Ensures the doubles ClubMembers roster carries the `season_earnings` cache column.
+8284-8327  function syncClubSeasonColumn(spreadsheet, header, totals) - Recomputes one doubles ClubMembers cache column from the committed weekly data and persists i...
+8329-8338  function syncDoublesSeasonPoints(spreadsheet) - Recomputes the doubles ClubMembers `season_points` cache from the committed weekly_points.
+8340-8350  function syncDoublesSeasonEarnings(spreadsheet, rules) - Recomputes the doubles ClubMembers `season_earnings` cache from the re-derived weekly payouts.
+8364-8372  function readAppearances(row, appearancesCol) - A member's stored appearance count from a ClubMembers row; a missing column or blank/non-nume...
+8374-8384  function compareByAppearances(a, b) - Check-in list order: most appearances first, then name (case-insensitive).
+8386-8406  function readFinalizedWeekDates(spreadsheet) - The league dates listed on the FinalizedWeeks ledger, in ledger order.
+8408-8418  function markWeekFinalized(spreadsheet, leagueDate, now) - Lists a week on the ledger.
+8420-8446  function sumAppearancesByMember(spreadsheet, leagueDates) - Tallies checked-in rows per member across the given finalized weeks.
+8448-8456  function syncAppearances(spreadsheet) - Recomputes the ClubMembers `appearances` column from the FinalizedWeeks ledger.
+8458-8467  function finalizeWeekAttendance(spreadsheet, leagueDate) - Counts one week's attendance at finalize: lists the week on the ledger (once) and rewrites th...
+8469-8483  function weekHasResults(sheet, rules) - Whether a Week tab already carries results, so the backfill can treat it as a finalized week:...
+8485-8533  function handleBackfillAppearances(data) - Admin action: one-time, idempotent backfill of the appearances count for weeks that predate t...
+8535-8548  function respond(status, message, extra) - Builds and returns a JSON response.
 ```
