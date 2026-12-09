@@ -545,6 +545,37 @@
     <div id="result" class="status hidden"></div>
   </div>
 
+  <!-- Add Member (admin) -->
+  <div class="card" id="addMemberCard">
+    <div class="card-header">
+      <h2>Add Member</h2>
+      <button type="button" class="info-toggle" aria-expanded="false" aria-controls="addMemberInfo" aria-label="About Add Member" onclick="toggleCardInfo(event, 'addMemberInfo')">i</button>
+    </div>
+    <div class="card-info" id="addMemberInfo" role="note" hidden>
+      <p class="help-text">
+        Adds a new club member without the player using the sign-in page. It
+        creates the same member record sign-in creates; it does not check the
+        player in. A player who is already a member is not added twice.
+      </p>
+    </div>
+    <form id="addMemberForm" onsubmit="addMember(event)">
+      <div class="field-group">
+        <label for="addMemberName">Player Name *</label>
+        <input type="text" id="addMemberName" required placeholder="Full name">
+      </div>
+      <div class="field-group">
+        <label for="addMemberUdisc">UDisc Username</label>
+        <input type="text" id="addMemberUdisc" placeholder="Optional">
+      </div>
+      <div class="field-group">
+        <label for="addMemberPdga">PDGA Number</label>
+        <input type="text" id="addMemberPdga" placeholder="Optional">
+      </div>
+      <button type="submit" id="btnAddMember">Add Member</button>
+    </form>
+    <div id="addMemberResult" class="status hidden" aria-live="polite"></div>
+  </div>
+
   <!-- Gate message (shown when no active date) -->
   <div id="gateMessage" class="card" style="display:none;">
     <p class="help-text" style="margin-bottom:0;">Select an existing league date or create a league day to access this section.</p>
@@ -3692,6 +3723,63 @@
         window.localStorage.setItem('seasonStandingsShowEarned', show ? '1' : '0');
       } catch (err) { /* private mode: the choice just lasts this session */ }
       if (seasonStandingsLastData) renderSeasonStandings(seasonStandingsLastData);
+    }
+
+    // ─── Add Member ───────────────────────────────────────────────────────
+    // Creates a club member through the adminAddMember action, which runs the
+    // same find-or-create code as player sign-in. When the check-in roster is
+    // already on screen it is reloaded so the new member shows up at once.
+
+    function setAddMemberStatus(type, html) {
+      var el = document.getElementById('addMemberResult');
+      if (!el) return;
+      el.className = 'status ' + type;
+      el.innerHTML = html;
+    }
+
+    async function addMember(e) {
+      if (e) e.preventDefault();
+      var name = document.getElementById('addMemberName').value.trim();
+      if (!name) {
+        setAddMemberStatus('error', '<strong>Player name is required.</strong>');
+        return;
+      }
+      var btn = document.getElementById('btnAddMember');
+      btn.disabled = true;
+      btn.textContent = 'Adding...';
+      try {
+        var response = await fetch(API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain' },
+          body: JSON.stringify({
+            action: 'adminAddMember',
+            spreadsheetId: getSpreadsheetId(),
+            name: name,
+            udisc_username: document.getElementById('addMemberUdisc').value.trim(),
+            pdga_number: document.getElementById('addMemberPdga').value.trim()
+          })
+        });
+        var data = await response.json();
+        if (data.status !== 'ok') {
+          setAddMemberStatus('error', '<strong>Error:</strong> ' + escHtml(data.message));
+          log('ERROR: ' + data.message);
+          return;
+        }
+        if (data.created) {
+          setAddMemberStatus('ok', '<strong>' + escHtml(data.message) + '</strong>');
+          document.getElementById('addMemberForm').reset();
+        } else {
+          setAddMemberStatus('pending', '<strong>' + escHtml(data.message) + '</strong>');
+        }
+        log(data.message);
+        if (checkInLastData && getActiveLeagueDate()) loadCheckIn();
+      } catch (err) {
+        setAddMemberStatus('error', '<strong>Add failed:</strong> ' + escHtml(err.message));
+        log('FAILED to add member: ' + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Add Member';
+      }
     }
 
     // ─── Admin Check-In ───────────────────────────────────────────────────
